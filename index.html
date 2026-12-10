@@ -564,6 +564,16 @@ Promise.all([fetch("rooms.json").then(r=>r.json()),fetch("campusmap.json").then(
  initMap(cm);
  const want=decodeURIComponent(location.hash.slice(1));
  go((BYID[want]&&want)||findBy("B22")?.id||ROOMS[0].id,"tbana");
+ if(SITE&&navigator.geolocation){
+  /* Default start point: the visitor's own location. Falls back to the T-bana if location is refused or unavailable. */
+  setEta("Finding you…");
+  navigator.geolocation.getCurrentPosition(p=>{
+   if(from!=="tbana")return; /* the visitor already picked a start point */
+   STARTS.me.lat=p.coords.latitude;STARTS.me.lon=p.coords.longitude;
+   const ll=[STARTS.me.lat,STARTS.me.lon];meM=L.marker(ll,{zIndexOffset:900,icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
+   go(null,"me");
+  },()=>{if(curRoute)setEta(`${fmtM(curRoute.m)} · ${Math.max(1,Math.round(curRoute.m/80))} min`)},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+ }
 }).catch(e=>{$("card").innerHTML=`<p class="fmsg">Couldn't load the room list. Make sure rooms.json and campusmap.json sit next to this page.</p>`;console.error(e)});
 }
 </script>
