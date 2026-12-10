@@ -4,140 +4,163 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KTH Room Finder</title>
-<meta name="description" content="Unofficial student-made room finder for KTH Campus: search all 430 student rooms, ask in plain words, see them on a real map, walk there and view the floor plan.">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="description" content="Unofficial student-made room finder for KTH Campus: search 430 student rooms, ask in plain words, see them on a map, get walking directions and live navigation, and check the floor and entrance.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f7fc,#0b1220);--paper:light-dark(#fff,#121c30);--ink:light-dark(#0f1b33,#e8eefb);--mute:light-dark(#5a6784,#9fb0d0);--blue:#1954a6;--blue2:light-dark(#e3ecfa,#1a2a4a);--line:light-dark(#d5deee,#24345a);--route:#d6127e}
+/* VOICE: calm, quick, a campus wayfinding tool you use while walking.
+   IDEA: a maps app: the map is the room you're in, the panel is the guide in your hand.
+   PICTURE: full-height campus map with a pink walking route; a clean card beside it.
+   COLOUR and TYPE: deep KTH-ish blue for structure, white panels, one magenta accent for "you go here"; Figtree + Inter.
+   LAYOUT: desktop = side panel + map; phone = search, map, card stacked. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f8,#0b1220);--paper:light-dark(#ffffff,#131c2e);--ink:light-dark(#0f1b33,#e8eefb);--mute:light-dark(#5d6a86,#9aabcb);--blue:#1954a6;--soft:light-dark(#eef3fb,#1a2540);--line:light-dark(#e1e7f1,#243252);--route:#d6127e;--land:light-dark(#f2efe9,#1b2230)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Figtree,Inter,sans-serif;margin:0;line-height:1.1}
-button,input,select{font:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--route);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.top{background:var(--blue);color:#fff;padding:20px max(5vw,16px) 22px}
-.top h1{font-size:clamp(28px,5vw,44px);font-weight:800}
-.top p{margin:6px 0 14px;color:#d8e4f7}
-.ask{display:flex;gap:8px;max-width:760px}
-.ask input{flex:1;height:52px;border-radius:14px;border:0;padding:0 16px;font-size:16px;background:#fff;color:#0f1b33}
-.ask button{height:52px;padding:0 20px;border-radius:14px;border:0;background:var(--route);color:#fff;font-weight:700;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chips button{min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid #ffffff55;background:#ffffff18;color:#fff;cursor:pointer;font-size:14px}
-.chips button:hover{background:#ffffff30}
-.answer{margin-top:12px;max-width:760px;background:#ffffff14;border-radius:14px;padding:12px 16px}
-.answer:empty{display:none}
-.tag{font-size:13px;color:#c6d6f0;margin-top:10px}
-.main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;padding:20px max(5vw,16px);max-width:1240px;margin:0 auto;align-items:start}
-@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}}
-.box{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.from{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
-.from span{color:var(--mute);font-size:14px}
-.btn,.from select{min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-size:14px;max-width:100%}
-.btn[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
-.note{font-size:13px;color:var(--mute);padding:0 14px 12px;margin:0}
-.card{padding:20px}
-.finder{padding:16px 20px 4px;border-bottom:1px solid var(--line)}
-.finder input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);padding:0 14px;font-size:16px;background:var(--bg);color:var(--ink)}
-.types{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:thin}
-.types button{flex:none;min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:13px;cursor:pointer}
-.types button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.res{list-style:none;margin:6px 0 10px;padding:0;max-height:300px;overflow:auto}
-.res button{display:block;width:100%;text-align:left;border:0;border-radius:10px;background:none;color:var(--ink);padding:8px 10px;cursor:pointer;min-height:44px}
-.res button:hover{background:var(--blue2)}
-.res button[aria-pressed=true]{background:var(--route);color:#fff}
-.res b{display:block;font:700 15px Figtree,sans-serif}.res span{font-size:13px;opacity:.8}
-.empty{color:var(--mute);font-size:14px}
-.hd{display:flex;gap:14px;align-items:center;margin-bottom:14px}
-.code{display:inline-grid;place-items:center;flex:none;min-width:64px;height:64px;padding:0 10px;border-radius:16px;background:var(--blue);color:#fff;font:800 24px Figtree,sans-serif}
-.hd h2{font-size:24px;overflow-wrap:anywhere}.hd p{margin:2px 0 0;color:var(--mute);font-size:14px}
-.steps{list-style:none;margin:0 0 14px;padding:0;counter-reset:s}
-.steps li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed var(--line)}
-.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:28px;height:28px;border-radius:50%;background:var(--route);color:#fff;display:grid;place-items:center;font:700 14px Figtree,sans-serif}
-.card h3{font-size:16px;margin:16px 0 6px}
-.fg{display:grid;gap:4px}
-.fl{display:flex;align-items:center;gap:10px;min-height:36px;border-radius:10px;background:var(--blue2);padding:4px 10px}
-.fn{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font:800 14px Figtree,sans-serif;background:var(--paper);color:var(--ink)}
-.fb{font-size:14px;font-weight:600}
-.fl.in{outline:2px dashed var(--route);outline-offset:-2px}
-.fl.room{background:var(--route);color:#fff}.fl.room .fn{background:#fff;color:var(--route)}
-.fmsg{margin:6px 0;font-weight:600}.fmsg small{font-weight:400;color:var(--mute)}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.facts div{background:var(--blue2);border-radius:12px;padding:10px}
-.facts b{display:block;font:800 22px Figtree,sans-serif}.facts small{color:var(--mute);font-size:13px}
-.eq{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
-.eq li{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
-.card a{color:var(--blue);font-weight:600}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card a{color:#8db4f0}}
-:root[data-theme=dark] .card a{color:#8db4f0}
-.big{display:flex;align-items:center;justify-content:center;min-height:52px;margin:4px 0 6px;border-radius:14px;background:var(--route);color:#fff!important;text-decoration:none;font-weight:700;text-align:center;padding:0 12px}
-.dir{list-style:none;margin:0;padding:0;border-left:3px solid var(--route);margin-left:8px}
-.dir li{position:relative;padding:6px 0 6px 16px}
-.dir li::before{content:"";position:absolute;left:-7px;top:13px;width:11px;height:11px;border-radius:50%;background:var(--paper);border:3px solid var(--route)}
-.dir span{display:block;font-weight:600}.dir small{color:var(--mute);font-size:13px}
-
-#map{height:min(62vh,540px);min-height:340px}
-.bdot{width:14px;height:14px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 1px 4px #0006}
-.pin{min-width:40px;height:40px;padding:0 6px;border-radius:12px;display:grid;place-items:center;color:#fff;font:800 13px Figtree,sans-serif;background:var(--route);border:3px solid #fff;box-shadow:0 2px 8px #0005;white-space:nowrap}
-.dot{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--blue);box-shadow:0 1px 6px #0005}
-.me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 0 0 6px #1a73e855}
-.pop h4{margin:0 0 6px;font:700 14px Figtree,sans-serif}.pop ul{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
-.pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 2px;border-bottom:1px solid #eee;cursor:pointer;font-size:13px;color:#0f1b33}
-.pop button:hover{background:#eef3fb}
-.plan{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
-.plan img{display:block;width:100%;height:auto;cursor:zoom-in}
-.plan p{margin:0;padding:12px;color:#5a6784;font-size:14px}
-.zoom{position:fixed;inset:0;background:#000d;display:none;place-items:center;z-index:2000;padding:12px;cursor:zoom-out}
-.zoom img{max-width:100%;max-height:100%;background:#fff;border-radius:8px}.zoom.show{display:grid}
-.navbar{display:none;background:var(--route);color:#fff;padding:12px 14px;gap:12px;align-items:center}
-.navbar.on{display:flex}
-.navbar .ni{flex:1}.navbar b{display:block;font:800 20px/1.2 Figtree,sans-serif}.navbar small{opacity:.9;font-size:14px}
-.navbar button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;cursor:pointer}
-.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:4px 0 6px;border-radius:14px;border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;font-size:16px}
-footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 16px 30px}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Figtree,Inter,sans-serif;margin:0;line-height:1.15}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* layout */
+.app{display:grid;grid-template-columns:420px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top map" "card map";height:100vh;height:100dvh}
+.top{grid-area:top;background:var(--paper);padding:18px 20px 14px;border-right:1px solid var(--line);position:relative;z-index:1000}
+.cardwrap{grid-area:card;background:var(--paper);border-right:1px solid var(--line);overflow:auto;overscroll-behavior:contain}
+.mapwrap{grid-area:map;position:relative;display:flex;flex-direction:column;min-height:0}
+#map{flex:1;min-height:0;background:var(--land);z-index:0}
+@media(max-width:820px){
+ .app{display:block;height:auto}
+ .top{border:0;position:sticky;top:0;box-shadow:0 1px 0 var(--line)}
+ .mapwrap{height:46vh;min-height:300px}
+ .cardwrap{border:0;overflow:visible}
+}
 </style>
 </head>
 <body>
-<header class="top">
-  <h1>Where's my room?</h1>
-  <p>Ask like you'd ask a friend, or search any of KTH Campus's student rooms.</p>
-  <form class="ask" id="f"><input id="q" aria-label="Ask about a room" placeholder="e.g. Find a group room near the library" autocomplete="off"><button>Ask</button></form>
-  <div class="chips" id="chips">
-    <button type="button" data-q="My exam is in B22, which entrance?">My exam is in B22, which entrance?</button>
-    <button type="button" data-q="Find a group room near the library">Find a group room near the library</button>
-    <button type="button" data-q="Where is Alfvénsalen?">Where is Alfvénsalen?</button>
-    <button type="button" data-q="Computer room with Linux near the T-bana">Computer room with Linux near the T-bana</button>
+<div class="app">
+<style>
+.brand{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.brand h1{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.brand h1 b{color:var(--route)}
+.brand small{color:var(--mute);font-size:12px}
+.sbox{position:relative}
+.search{display:flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:4px 4px 4px 14px}
+.search:focus-within{border-color:var(--blue);background:var(--paper)}
+.search svg{flex:none;opacity:.55}
+.search input{flex:1;height:42px;border:0;background:transparent;font-size:16px;outline:none}
+.search button{height:40px;padding:0 16px;border:0;border-radius:11px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.drop{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px #0f1b3326;max-height:min(60vh,460px);overflow:auto;padding:8px}
+.drop.on{display:block}
+.types{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.types button{flex:none;height:32px;padding:0 11px;border-radius:99px;border:1px solid var(--line);background:var(--paper);font-size:13px;cursor:pointer}
+.types button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.dl{font-size:12px;color:var(--mute);padding:6px 8px 2px;font-weight:600}
+.res{list-style:none;margin:0;padding:0}
+.res button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-radius:10px;background:none;padding:8px;cursor:pointer;min-height:44px}
+.res button:hover,.res button:focus-visible{background:var(--soft)}
+.res i{flex:none;width:30px;height:30px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font:normal 700 11px Figtree,sans-serif;color:var(--blue)}
+.res b{display:block;font:700 14px Figtree,sans-serif}.res span{font-size:12.5px;color:var(--mute)}
+.empty{color:var(--mute);font-size:13px;padding:8px}
+.answer{display:none;margin-top:10px;background:var(--soft);border-radius:12px;padding:10px 36px 10px 12px;font-size:14px;position:relative}
+.answer.on{display:block}
+.answer button{position:absolute;right:6px;top:6px;width:28px;height:28px;border:0;background:none;cursor:pointer;color:var(--mute);font-size:18px;line-height:1}
+</style>
+<div class="top">
+  <div class="brand"><h1>Room<b>Finder</b></h1><small>KTH Campus · unofficial</small></div>
+  <div class="sbox">
+    <form class="search" id="f" role="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search a room, or ask a question" aria-label="Search a room or ask a question" autocomplete="off" aria-controls="drop">
+      <button>Go</button>
+    </form>
+    <div class="drop" id="drop" role="listbox" aria-label="Rooms"></div>
   </div>
-  <div class="answer" id="ans" aria-live="polite"></div>
-  <div class="tag">Unofficial student project · all 430 student rooms on KTH Campus (lecture halls, classrooms, group, computer and study rooms) · data from KTH Places</div>
-</header>
+  <div class="answer" id="ans" aria-live="polite"><span id="anst"></span><button type="button" id="ansx" aria-label="Dismiss">×</button></div>
+</div>
 
-<main class="main">
-  <section class="box" aria-label="Campus map">
-    <div class="navbar" id="navbar" aria-live="polite"><div class="ni"><b id="navstep">Waiting for GPS…</b><small id="navrest"></small></div><button type="button" id="navend">End</button></div>
-    <div id="map"></div>
-    <div class="from" id="from"></div>
-    <p class="note" id="rnote">Loading rooms…</p>
-  </section>
-  <section class="box" aria-live="polite">
-    <div class="finder">
-      <input id="rs" type="search" placeholder="Search rooms: code, name or building" aria-label="Search rooms" autocomplete="off">
-      <div class="types" role="group" aria-label="Room type">
-        <button type="button" data-t="" aria-pressed="true">All</button><button type="button" data-t="Lecture hall" aria-pressed="false">Lecture halls</button><button type="button" data-t="Classroom" aria-pressed="false">Classrooms</button><button type="button" data-t="Group room" aria-pressed="false">Group rooms</button><button type="button" data-t="Computer room" aria-pressed="false">Computer rooms</button><button type="button" data-t="Study space" aria-pressed="false">Study spaces</button><button type="button" data-t="Seminar room" aria-pressed="false">Seminar rooms</button>
-      </div>
-      <div id="results"></div>
-    </div>
-    <div class="card" id="card"></div>
-  </section>
+<style>
+.navbar{display:none;background:var(--route);color:#fff;padding:12px 16px;gap:12px;align-items:center;z-index:500}
+.navbar.on{display:flex}
+.navbar .ni{flex:1}.navbar b{display:block;font:800 19px/1.2 Figtree,sans-serif}.navbar small{opacity:.9;font-size:13px}
+.navbar button{flex:none;height:40px;padding:0 14px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;font-weight:700;cursor:pointer}
+.leaflet-container{font:inherit;background:var(--land)}
+.leaflet-control-attribution{font-size:10px}
+.pin{min-width:40px;height:36px;padding:0 9px;border-radius:11px;display:grid;place-items:center;color:#fff;font:800 13px Figtree,sans-serif;background:var(--route);border:3px solid #fff;box-shadow:0 3px 10px #0005;white-space:nowrap}
+.lm{font:700 12px Figtree,sans-serif;background:#fff;color:#0f1b33;border:2px solid var(--blue);border-radius:8px;padding:1px 6px;white-space:nowrap;box-shadow:0 1px 4px #0003;cursor:pointer}
+.tb{width:22px;height:22px;border-radius:6px;background:#1a5aa6;color:#fff;display:grid;place-items:center;font:800 13px Figtree,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px #0005}
+.me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 0 0 6px #1a73e855}
+.bpop h4{margin:0 0 6px;font:700 14px Figtree,sans-serif}.bpop ul{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
+.bpop button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 2px;border-bottom:1px solid #eee;cursor:pointer;font-size:13px;color:#0f1b33}
+.bpop button:hover{background:#eef3fb}
+</style>
+<div class="mapwrap">
+  <div class="navbar" id="navbar" aria-live="polite"><div class="ni"><b id="navstep">Waiting for GPS…</b><small id="navrest"></small></div><button type="button" id="navend">End</button></div>
+  <div id="map" role="application" aria-label="Zoomable campus map with the selected walking route"></div>
+</div>
 
-</main>
+<style>
+.card{padding:18px 20px 28px}
+.rhead{display:flex;gap:12px;align-items:center}
+.code{flex:none;min-width:54px;height:54px;padding:0 8px;border-radius:14px;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 20px Figtree,sans-serif}
+.rhead h2{font-size:22px;overflow-wrap:anywhere}.rhead p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 14px}
+.meta span{font-size:13px;font-weight:600;background:var(--soft);border-radius:99px;padding:4px 10px}
+.from{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 12px}
+.from label{font-size:13px;color:var(--mute);font-weight:600}
+.from select{flex:1;height:38px;border:0;background:transparent;font-weight:600;cursor:pointer;outline-offset:-2px}
+.from select option,.from select optgroup{color:#0f1b33;background:#fff}
+.eta{flex:none;font-size:13px;font-weight:700;color:var(--route);padding-right:8px;white-space:nowrap}
+.actions{display:flex;gap:8px;margin:10px 0 4px}
+.actions>*{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:46px;border-radius:12px;font-weight:700;text-decoration:none;cursor:pointer;font-size:14.5px}
+.btn-p{border:0;background:var(--route);color:#fff}
+.btn-s{border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.sec{border-top:1px solid var(--line);padding:12px 0;margin-top:10px}
+.sec h3,.sec summary{font:700 15px Figtree,sans-serif}
+.sec summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin-right:6px;transition:transform .2s}
+.sec[open] summary::after{transform:rotate(-135deg)}
+.sec summary small{margin-left:auto;margin-right:12px;color:var(--mute);font:500 13px Inter,sans-serif}
+.ent{margin:6px 0 10px;font-size:14px}
+.fg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fl{display:flex;align-items:center;gap:8px;border-radius:10px;padding:6px 10px;background:var(--soft);font-size:13.5px;font-weight:600}
+.fl b{font:800 17px Figtree,sans-serif}
+.fl.room{background:var(--route);color:#fff}
+.farrow{font-size:13px;font-weight:700;color:var(--route);white-space:nowrap}
+.fmsg{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.notes{margin:10px 0 0;padding-left:18px;font-size:13.5px}.notes li{margin:3px 0}
+.dir{list-style:none;margin:6px 0 0;padding:0;border-left:3px solid var(--route);margin-left:6px}
+.dir li{position:relative;padding:5px 0 5px 16px}
+.dir li::before{content:"";position:absolute;left:-7px;top:11px;width:11px;height:11px;border-radius:50%;background:var(--paper);border:3px solid var(--route)}
+.dir span{display:block;font-weight:600;font-size:14px}.dir small{color:var(--mute);font-size:12.5px}
+.plan{margin-top:8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.plan img{display:block;width:100%;height:auto;cursor:zoom-in}
+.plan p{margin:0;padding:12px;color:#5d6a86;font-size:13px}
+.fine{font-size:12px;color:var(--mute);margin:6px 0 0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 10px}
+.facts div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.facts b{display:block;font:800 18px Figtree,sans-serif}.facts small{color:var(--mute);font-size:12px}
+.eq{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.eq li{font-size:12.5px;padding:3px 9px;border-radius:99px;border:1px solid var(--line)}
+.card a.lk{color:var(--blue);font-weight:600;font-size:14px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card a.lk{color:#8db4f0}}
+:root[data-theme=dark] .card a.lk{color:#8db4f0}
+.foot{padding:0 20px 20px;color:var(--mute);font-size:11.5px}
+.zoom{position:fixed;inset:0;background:#000d;display:none;place-items:center;z-index:3000;padding:12px;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;background:#fff;border-radius:8px}.zoom.show{display:grid}
+</style>
+<div class="cardwrap" id="cardwrap">
+  <div class="card" id="card" aria-live="polite"><p class="fmsg">Loading rooms…</p></div>
+  <p class="foot">Unofficial student project, not affiliated with KTH. Room data and floor plans from KTH Places (© KTH). Map data © OpenStreetMap contributors.</p>
+</div>
+</div>
 <div class="zoom" id="zoom" role="dialog" aria-label="Floor plan, tap to close"><img alt="Floor plan enlarged"></div>
-<footer>Map © OpenStreetMap contributors · Routing by FOSSGIS / OSRM · Room data and floor plans © KTH (KTH Places) · Not affiliated with KTH</footer>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-/* Optional: set this to your Cloudflare Worker URL (see README) to turn on AI answers.
-   Left empty, the app uses its built-in question reader. */
+const SITE=true;
+/* Optional: set this to your Cloudflare Worker URL (see README) to turn on AI answers. Left empty, the app uses its built-in question reader. */
 const AI_ENDPOINT = "";
 /* ---------- shared core: data, search, question reading, room card ---------- */
 const OVR={ // hand-checked extras on top of the KTH Places data
@@ -215,7 +238,7 @@ function findInText(q){
  return score>0?best:null;
 }
 function typeIn(q){const n=norm(q);for(const [re,t] of TYPEWORDS)if(re.test(n))return t;return null}
-function startIn(q){const n=norm(q);if(/t-?bana|metro|subway|station|tunnelbana/.test(n))return"tbana";if(/librar|bibliotek/.test(n))return"lib";if(/\bhere\b|my location|where i am|\bhar\b/.test(n))return"me";return null}
+function startIn(q){const n=norm(q);if(/\b(from|fran)\b[^.?!]*(t-?bana|metro|subway|station|tunnelbana)/.test(n))return"tbana";if(/\b(from|fran)\b[^.?!]*(librar|bibliotek)/.test(n))return"lib";if(/from here|my location|where i am|harifran/.test(n))return"me";return null}
 function nearest(type,from,extra){const s=STARTS[from]?.lat!=null?STARTS[from]:STARTS.tbana;let l=ROOMS.filter(r=>r.type===type);if(extra)l=l.filter(extra);return l.sort((a,b)=>dist(s,a)-dist(s,b))[0]||null}
 
 function localParse(q,from){
@@ -272,6 +295,7 @@ function fromSelect(cur,from){
  return`<select id="fromRoom" aria-label="Walk from another room"><option value="">Another room…</option>${ROOMS.filter(r=>r.id!==cur&&r.type!=="Student section room").slice().sort((a,b)=>a.label.localeCompare(b.label,"sv")).map(r=>`<option value="${esc(r.id)}"${r.id===from?" selected":""}>${esc(r.label)}${/^[\d]/.test(r.label)?` · ${esc(r.type)}, ${esc(r.building||r.addr)}`:""}</option>`).join("")}</select>`;
 }
 const startPt=k=>STARTS[k]||(BYID[k]&&{name:BYID[k].label,short:BYID[k].label,lat:BYID[k].lat,lon:BYID[k].lon});
+
 /* ---------- walking routes + turn-by-turn directions on embedded OpenStreetMap paths ---------- */
 let G=null;
 const RAD=Math.PI/180;
@@ -340,22 +364,44 @@ function directionsHTML(rt){
  return`<ol class="dir">${rt.steps.map((s,i)=>`<li><span>${esc(s.text)}</span>${i&&i<rt.steps.length-1?`<small>after ${fmtM(s.d-rt.steps[i-1].d)}</small>`:i===rt.steps.length-1&&rt.steps.length>1?`<small>${fmtM(s.d-rt.steps[i-1].d)} later</small>`:""}</li>`).join("")}</ol>`+(rt.real?"":`<p class="fmsg"><small>Approximate: no connected footpath found, so this is a straight line.</small></p>`);
 }
 
-let cur=null,from="tbana",ftype="",routeLayer=null,meMarker=null,pinMarker=null,reqId=0,curRoute=null,nav=null;
+let cur=null,from="tbana",ftype="",map=null,routeL=null,pinM=null,meM=null,hiB=null,BLD=[],GROUPS=[],curRoute=null,reqId=0,nav=null,ai=null,ctl=null;
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches};
+function pal(){return dark()?{green:"#1f3a2b",water:"#1d3a52",bld:"#2b3445",edge:"#3d4a61",major:"#8a6d2a",minor:"#3b4659",foot:"#a8746a",hi:"#5a2346"}:{green:"#cfe6c3",water:"#aad3df",bld:"#dcd3cb",edge:"#c3b5aa",major:"#f4cf7a",minor:"#ffffff",foot:"#e08a76",hi:"#f7c6de"}}
+function pip(pt,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[0]>pt[0])!==(b[0]>pt[0])&&pt[1]<(b[1]-a[1])*(pt[0]-a[0])/(b[0]-a[0])+a[1])c=!c}return c}
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const ICON={"Lecture hall":"LH","Classroom":"CL","Group room":"GR","Computer room":"PC","Study space":"ST","Seminar room":"SE","Student section room":"SS","Library":"LI","Quiet room":"QR","Studio":"AT","Drawing studio":"AT","Breakout space":"BR"};
 
 /* ---------- map ---------- */
-const map=L.map("map").setView([59.3495,18.0705],16);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-for(const k of ["tbana","lib"]){const s=STARTS[k];L.marker([s.lat,s.lon],{icon:L.divIcon({className:"",html:'<div class="dot"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map).bindTooltip(s.name)}
-function buildingDots(){
- const g={};for(const r of ROOMS){if(!r.lat)continue;const k=r.lat.toFixed(4)+","+r.lon.toFixed(4);(g[k]=g[k]||[]).push(r)}
- for(const list of Object.values(g)){
-  const r0=list[0],order=["Lecture hall","Classroom","Computer room","Seminar room","Group room","Study space"];
-  list.sort((a,b)=>((order.indexOf(a.type)+1)||9)-((order.indexOf(b.type)+1)||9)||a.label.localeCompare(b.label,"sv"));
-  const names=[...new Set(list.map(r=>r.building).filter(Boolean))].join(" / ")||r0.addr;
-  L.marker([r0.lat,r0.lon],{icon:L.divIcon({className:"",html:'<div class="bdot"></div>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(map)
-   .bindTooltip(`${esc(names)} · ${list.length} room${list.length>1?"s":""}`)
-   .bindPopup(`<div class="pop"><h4>${esc(names)}</h4><ul>${list.map(r=>`<li><button type="button" data-r="${esc(r.id)}">${esc(r.label)} <small>· ${esc(r.type)}${r.floor!=null?" · floor "+r.floor:""}</small></button></li>`).join("")}</ul></div>`,{maxWidth:280});
+function initMap(cm){
+ map=L.map("map",{preferCanvas:!SITE,zoomSnap:.5,minZoom:SITE?12:14,maxZoom:SITE?19:20}).setView([59.3495,18.0705],16);
+ map.attributionControl.setPrefix(false);
+ const p=pal();
+ if(SITE)L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ else{
+  map.setMaxBounds([[59.338,18.050],[59.362,18.090]]);
+  map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors');
+  const ll=G.ll;
+  for(const g of cm.g)L.polygon(g.map(ll),{stroke:false,fillColor:p.green,fillOpacity:1,interactive:false}).addTo(map);
+  for(const w of cm.w)L.polygon(w.map(ll),{stroke:false,fillColor:p.water,fillOpacity:1,interactive:false}).addTo(map);
+  for(const c of [3,2,1,0])for(const r of cm.r){if(r[0]!==c)continue;
+   const st=c===0?{color:p.major,weight:8}:c===1?{color:p.major,weight:6}:c===2?{color:p.minor,weight:4}:{color:p.foot,weight:r[2]?3:1.6,dashArray:r[2]?"2 3":"5 4"};
+   L.polyline(r[4].map(i=>G.nodes[i]),{...st,interactive:false}).addTo(map)}
+  for(const [name,poly] of cm.b){const pg=L.polygon(poly.map(ll),{color:p.edge,weight:1,fillColor:p.bld,fillOpacity:1});if(name)pg.bindTooltip(name,{sticky:true});pg.addTo(map);BLD.push({poly,pg})}
+  for(const [a,b,name] of cm.x)L.marker(ll([a,b]),{icon:L.divIcon({className:"",html:'<div class="tb">T</div>',iconSize:[22,22],iconAnchor:[11,11]})}).bindTooltip("T-bana entrance"+(name?": "+esc(name):"")).addTo(map);
  }
+ for(const k of ["tbana","lib"]){const s=STARTS[k];L.marker([s.lat,s.lon],{icon:L.divIcon({className:"",html:`<div class="lm">${esc(s.short)}</div>`,iconSize:null,iconAnchor:[24,12]})}).addTo(map).on("click",()=>go(null,k))}
+ GROUPS.forEach(grp=>{
+  L.circleMarker([grp[0].lat,grp[0].lon],{radius:Math.min(10,5+Math.sqrt(grp.length)),color:"#fff",weight:2,fillColor:"#1954a6",fillOpacity:1})
+   .bindTooltip(`${esc(grp.name)} · ${grp.length} room${grp.length>1?"s":""}`)
+   .bindPopup(`<div class="bpop"><h4>${esc(grp.name)}</h4><ul>${grp.map(r=>`<li><button type="button" data-r="${esc(r.id)}">${esc(r.label)} <small>· ${esc(r.type)}${r.floor!=null?" · floor "+r.floor:""}</small></button></li>`).join("")}</ul></div>`,{maxWidth:280})
+   .addTo(map);
+ });
+ new ResizeObserver(()=>map.invalidateSize()).observe($("map"));
+}
+function showRoute(rt,fit){
+ if(routeL)map.removeLayer(routeL);
+ routeL=L.layerGroup([L.polyline(rt.coords,{color:"#d6127e",weight:10,opacity:.22}),L.polyline(rt.coords,{color:"#d6127e",weight:5,opacity:1,dashArray:rt.real?null:"10 8"})]).addTo(map);
+ if(fit)map.fitBounds(L.latLngBounds(rt.coords),{padding:[40,40],maxZoom:18});
 }
 async function osrmRoute(sp,tp,label){
  try{
@@ -368,133 +414,157 @@ async function osrmRoute(sp,tp,label){
   return{coords,m:rt.distance,steps,real:true};
  }catch(e){return null}
 }
-async function routeTo(sp,tp,label){return localRoute(sp,tp,label)||await osrmRoute(sp,tp,label)||straightRoute(sp,tp,label)}
-function showRoute(rt,fit){
- if(routeLayer)map.removeLayer(routeLayer);
- routeLayer=L.layerGroup([L.polyline(rt.coords,{color:"#d6127e",weight:10,opacity:.22}),L.polyline(rt.coords,{color:"#d6127e",weight:5,opacity:1,dashArray:rt.real?null:"10 8"})]).addTo(map);
- if(fit)map.fitBounds(L.latLngBounds(rt.coords),{padding:[50,50],maxZoom:18});
-}
+async function routeTo(sp,tp,label){return localRoute(sp,tp,label)||(SITE?await osrmRoute(sp,tp,label):null)||straightRoute(sp,tp,label)}
 async function drawRoute(){
- const id=++reqId,r=BYID[cur],s=startPt(from);
- if(pinMarker)map.removeLayer(pinMarker);
- pinMarker=L.marker([r.lat,r.lon],{zIndexOffset:1000,icon:L.divIcon({className:"",html:`<div class="pin">${esc(r.short.slice(0,10))}</div>`,iconSize:[48,40],iconAnchor:[24,20]})}).addTo(map);
- if(routeLayer){map.removeLayer(routeLayer);routeLayer=null}
- curRoute=null;$("dirs").innerHTML="";
- if(!s||s.lat==null||from===cur){map.setView([r.lat,r.lon],17);$("rnote").textContent="Pick a start point to see the walking route.";return}
- $("rnote").textContent="Finding the walking route…";
- const rt=await routeTo([s.lat,s.lon],[r.lat,r.lon],r.building||r.label);
+ const id=++reqId,r=BYID[cur],s=startPt(from),rp=[r.lat,r.lon],p=pal();
+ if(pinM)map.removeLayer(pinM);
+ pinM=L.marker(rp,{zIndexOffset:1000,icon:L.divIcon({className:"",html:`<div class="pin">${esc(r.short.slice(0,10))}</div>`,iconSize:null,iconAnchor:[24,18]})}).addTo(map);
+ if(!SITE){if(hiB)hiB.pg.setStyle({fillColor:p.bld});hiB=BLD.find(b=>pip([(r.lat-59.34)*1e6,(r.lon-18.05)*1e6],b.poly))||null;if(hiB)hiB.pg.setStyle({fillColor:p.hi})}
+ if(routeL){map.removeLayer(routeL);routeL=null}
+ curRoute=null;setEta("");$("dirs").innerHTML="";$("dirsum").textContent="";
+ if(!s||s.lat==null||from===cur){map.setView(rp,18);$("dirs").innerHTML=`<p class="fmsg">Choose where you're walking from to see directions.</p>`;return}
+ setEta("…");
+ const rt=await routeTo([s.lat,s.lon],rp,r.building||r.label);
  if(id!==reqId)return;
  curRoute=rt;showRoute(rt,true);
- $("rnote").textContent=`${fmtM(rt.m)} · about ${Math.max(1,Math.round(rt.m/80))} min walk from ${s.name}${rt.real?"":" (straight line: no footpath route found)"}.`;
- $("dirs").innerHTML=`<h3>Directions</h3>`+directionsHTML(rt);
+ setEta(`${fmtM(rt.m)} · ${Math.max(1,Math.round(rt.m/80))} min`);
+ $("dirsum").textContent=`${rt.steps.length-1} step${rt.steps.length>2?"s":""}`;
+ $("dirs").innerHTML=directionsHTML(rt);
 }
-/* ---------- live navigation ---------- */
+const setEta=t=>{const e=$("eta");if(e)e.textContent=t};
+
+/* ---------- live navigation (website only) ---------- */
+function locate(room){
+ if(!navigator.geolocation){say("Your browser doesn't share location.");return}
+ say("Finding your location…");
+ navigator.geolocation.getCurrentPosition(p=>{
+  STARTS.me.lat=p.coords.latitude;STARTS.me.lon=p.coords.longitude;hideSay();
+  const ll=[STARTS.me.lat,STARTS.me.lon];if(meM)meM.setLatLng(ll);else meM=L.marker(ll,{zIndexOffset:900,icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
+  go(room,"me");
+ },()=>say("Couldn't get your location. Allow location access, or pick another start point."),{enableHighAccuracy:true,timeout:10000});
+}
 function startNav(){
- if(!navigator.geolocation){$("ans").textContent="Your browser doesn't share location, so live navigation isn't available.";return}
- stopNav(true);
- const r=BYID[cur];
+ if(!navigator.geolocation){say("Your browser doesn't share location, so live navigation isn't available.");return}
+ stopNav(true);const r=BYID[cur];
  nav={dest:[r.lat,r.lon],room:r,route:null,last:0,busy:false,follow:true,wake:null};
- $("navbar").classList.add("on");$("navbar").scrollIntoView({behavior:"smooth",block:"start"});$("navstep").textContent="Waiting for GPS…";$("navrest").textContent=`Navigating to ${r.label}`;
+ $("navbar").classList.add("on");$("navstep").textContent="Waiting for GPS…";$("navrest").textContent=`Navigating to ${r.label}`;
+ $("map").scrollIntoView({behavior:"smooth",block:"center"});
  try{navigator.wakeLock?.request("screen").then(w=>{if(nav)nav.wake=w}).catch(()=>{})}catch(e){}
  nav.watch=navigator.geolocation.watchPosition(onPos,err=>{$("navstep").textContent=err.code===1?"Location access was denied":"Can't get your location";$("navrest").textContent="Allow location for this site, then try again."},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
- map.on("dragstart",()=>{if(nav)nav.follow=false});
+ map.once("dragstart",()=>{if(nav)nav.follow=false});
 }
-function stopNav(silent){
- if(!nav)return;navigator.geolocation.clearWatch(nav.watch);try{nav.wake?.release()}catch(e){}nav=null;
- $("navbar").classList.remove("on");if(!silent)drawRoute();
-}
+function stopNav(silent){if(!nav)return;navigator.geolocation.clearWatch(nav.watch);try{nav.wake?.release()}catch(e){}nav=null;$("navbar").classList.remove("on");if(!silent)drawRoute()}
 async function onPos(p){
  if(!nav)return;
  const me=[p.coords.latitude,p.coords.longitude];STARTS.me.lat=me[0];STARTS.me.lon=me[1];
- if(meMarker)meMarker.setLatLng(me);else meMarker=L.marker(me,{zIndexOffset:900,icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
- const r=nav.room,left=hav(me,nav.dest);
- if(left<25){
-  const fl=r.floor==null?"":r.inF!=null&&r.inF!==r.floor?` Go ${r.floor>r.inF?"up":"down"} ${Math.abs(r.floor-r.inF)} floor${Math.abs(r.floor-r.inF)>1?"s":""} to floor ${r.floor}.`:` It's on floor ${r.floor}.`;
-  $("ans").textContent=`You've arrived at ${r.building||r.label}.${r.entrance?" Entrance: "+r.entrance+".":""}${fl}`;
-  stopNav(true);$("navbar").classList.add("on");$("navstep").textContent="You've arrived";$("navrest").textContent=(r.entrance?"Entrance: "+r.entrance+". ":"")+fl.trim();
-  setTimeout(()=>$("navbar").classList.remove("on"),15000);return}
+ if(meM)meM.setLatLng(me);else meM=L.marker(me,{zIndexOffset:900,icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
+ const r=nav.room;
+ if(hav(me,nav.dest)<25){
+  const fl=r.floor==null?"":r.inF!=null&&r.inF!==r.floor?`Go ${r.floor>r.inF?"up":"down"} ${Math.abs(r.floor-r.inF)} floor${Math.abs(r.floor-r.inF)>1?"s":""} to floor ${r.floor}.`:`It's on floor ${r.floor}.`;
+  stopNav(true);$("navbar").classList.add("on");$("navstep").textContent=`You've arrived at ${r.building||r.label}`;$("navrest").textContent=(r.entrance?"Entrance: "+r.entrance+". ":"")+fl;
+  setTimeout(()=>{if(!nav)$("navbar").classList.remove("on")},20000);return}
  const pr=nav.route?progress(me,nav.route.coords):null;
  if(!nav.busy&&(!nav.route||(pr.off>35&&Date.now()-nav.last>8000))){
   nav.busy=true;const rt=await routeTo(me,nav.dest,r.building||r.label);nav.busy=false;if(!nav)return;
-  nav.route=rt;nav.last=Date.now();curRoute=rt;showRoute(rt,false);$("dirs").innerHTML=`<h3>Directions</h3>`+directionsHTML(rt);
+  nav.route=rt;nav.last=Date.now();curRoute=rt;showRoute(rt,false);$("dirs").innerHTML=directionsHTML(rt);
   return onPos(p);
  }
  if(!nav.route)return;
  const along=pr.along,rt=nav.route,next=rt.steps.find(s=>s.d>along+8)||rt.steps[rt.steps.length-1];
  const toNext=Math.max(0,next.d-along),rest=Math.max(0,rt.m-along);
  $("navstep").textContent=`${next.text}${toNext>8?" in "+fmtM(toNext):""}`;
- $("navrest").textContent=`${fmtM(rest)} left · about ${Math.max(1,Math.round(rest/80))} min${p.coords.accuracy>40?` · GPS accuracy ±${Math.round(p.coords.accuracy)} m`:""}`;
+ $("navrest").textContent=`${fmtM(rest)} left · about ${Math.max(1,Math.round(rest/80))} min${p.coords.accuracy>40?` · GPS ±${Math.round(p.coords.accuracy)} m`:""}`;
  if(nav.follow)map.setView(me,Math.max(map.getZoom(),18),{animate:true});
 }
-function locate(room){
- if(!navigator.geolocation){$("ans").textContent="Your browser doesn't share location.";return}
- $("ans").textContent="Finding your location…";
- navigator.geolocation.getCurrentPosition(p=>{
-  STARTS.me.lat=p.coords.latitude;STARTS.me.lon=p.coords.longitude;if($("ans").textContent.startsWith("Finding"))$("ans").textContent="";
-  if(meMarker)map.removeLayer(meMarker);
-  meMarker=L.marker([STARTS.me.lat,STARTS.me.lon],{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
-  go(room,"me");
- },()=>{$("ans").textContent="Couldn't get your location. Allow location access, or pick another start point."},{enableHighAccuracy:true,timeout:10000});
+
+/* ---------- card ---------- */
+function compactFloor(r){
+ if(r.floor==null)return`<p class="fmsg">KTH doesn't list a floor for this room.</p>`;
+ if(r.inF==null)return`<div class="fg"><div class="fl room">Floor <b>${r.floor}</b></div></div><p class="fmsg">KTH doesn't list which floor the entrance is on.</p>`;
+ if(r.inF===r.floor)return`<div class="fg"><div class="fl room">Enter on floor <b>${r.floor}</b>, same floor as the room</div></div>${r.inNote?`<p class="fmsg">Entrance floor: ${esc(r.inNote)}.</p>`:""}`;
+ const d=r.floor-r.inF;
+ return`<div class="fg"><div class="fl">Enter · floor <b>${r.inF}</b></div><span class="farrow">${d>0?"↑":"↓"} ${Math.abs(d)} floor${Math.abs(d)>1?"s":""} ${d>0?"up":"down"}</span><div class="fl room">${esc(r.short)} · floor <b>${r.floor}</b></div></div>${r.inNote?`<p class="fmsg">Entrance floor: ${esc(r.inNote)}.</p>`:""}`;
 }
-function gmaps(s,r){const d=`${r.lat},${r.lon}`;return s&&s.lat!=null&&from!==cur?`https://www.google.com/maps/dir/?api=1&origin=${s.lat},${s.lon}&destination=${d}&travelmode=walking`:`https://www.google.com/maps/search/?api=1&query=${d}`}
+function fromOptions(){
+ const st=(SITE?["me"]:[]).concat(["tbana","lib"]);
+ return`<optgroup label="Start points">${st.map(k=>`<option value="${k}"${k===from?" selected":""}>${esc(STARTS[k].short)}</option>`).join("")}</optgroup><optgroup label="Another room">${ROOMS.filter(r=>r.id!==cur&&r.type!=="Student section room").sort((a,b)=>a.label.localeCompare(b.label,"sv")).map(r=>`<option value="${esc(r.id)}"${r.id===from?" selected":""}>${esc(r.label)}${/^\d/.test(r.label)?` · ${esc(r.building||r.addr)}`:""}</option>`).join("")}</optgroup>`;
+}
+function gmaps(r){const s=startPt(from),d=`${r.lat},${r.lon}`;return s&&s.lat!=null&&from!==cur?`https://www.google.com/maps/dir/?api=1&origin=${s.lat},${s.lon}&destination=${d}&travelmode=walking`:`https://www.google.com/maps/search/?api=1&query=${d}`}
 function renderCard(){
- const r=BYID[cur],s=startPt(from);
- const steps=[`Walk to ${r.building||r.addr} (pink route on the map).`];
- if(r.entrance)steps.push(`Entrance: ${r.entrance}.`);else if(r.addr)steps.push(`Address: ${r.addr}.`);
- steps.push(...notes(r));
- $("card").innerHTML=`<div class="hd">${r.code.length<=6?`<div class="code">${esc(r.code)}</div>`:""}<div><h2>${esc(r.label)}</h2><p>${esc(r.type)} · ${esc(r.building||"")}${r.addr?" · "+esc(r.addr):""}${r.floor!=null?" · floor "+r.floor:""}${r.room&&r.room!==r.code?" · room "+esc(r.room):""}</p></div></div>
- <ol class="steps">${steps.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>
- <button type="button" class="go" id="navgo">Start live navigation</button>
- <a class="big" href="${gmaps(s,r)}" target="_blank" rel="noopener">Open in Google Maps</a>
- <div id="dirs">${curRoute?`<h3>Directions</h3>`+directionsHTML(curRoute):""}</div>
- ${facts(r)}
- <h3>Floor guide</h3>${floorGuide(r)}
- ${r.plan?`<h3>Floor plan</h3><div class="plan"><img src="${esc(r.plan)}" alt="KTH floor plan for ${esc(r.label)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'The floor plan could not load here. Open it in KTH Places below.'}))"></div><p class="fmsg"><small>Tap the plan to enlarge. Floor plan © KTH.</small></p>`:""}
- ${r.eq.length?`<h3>In the room</h3><ul class="eq">${r.eq.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`:""}
- <a href="${esc(r.url)}" target="_blank" rel="noopener">Open ${esc(r.label)} in KTH Places →</a>`;
+ const r=BYID[cur],nts=notes(r);
+ const meta=[r.floor!=null?`Floor ${r.floor}`:null,r.seats?`${r.seats} seats`:null,r.comps?`${r.comps} computers`:null,r.room&&r.room!==r.code?`Room ${r.room}`:null].filter(Boolean);
+ const facts=[[r.seats,"seats"],[r.exam,"exam seats"],[r.comps,"computers"],[r.wc,"wheelchair places"]].filter(x=>x[0]!=null);
+ $("card").innerHTML=`
+ <div class="rhead">${r.code.length<=6?`<div class="code">${esc(r.code)}</div>`:""}<div><h2>${esc(r.label)}</h2><p>${esc(r.type)} · ${esc(r.building||r.addr)}${r.addr&&r.building?" · "+esc(r.addr):""}</p></div></div>
+ ${meta.length?`<div class="meta">${meta.map(m=>`<span>${esc(m)}</span>`).join("")}</div>`:`<div style="height:12px"></div>`}
+ <div class="from"><label for="fromSel">From</label><select id="fromSel">${fromOptions()}</select><span class="eta" id="eta"></span></div>
+ <div class="actions">${SITE?`<button type="button" class="btn-p" id="navgo">Start navigation</button>`:""}<a class="${SITE?"btn-s":"btn-p"}" href="${gmaps(r)}" target="_blank" rel="noopener">Google Maps</a></div>
+ <section class="sec"><h3>Getting in</h3><p class="ent">${esc(cap(r.entrance||(r.addr?"Address: "+r.addr:"")))}</p>${compactFloor(r)}${nts.length?`<ul class="notes">${nts.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}</section>
+ <details class="sec"><summary>Directions<small id="dirsum"></small></summary><div id="dirs"></div></details>
+ ${r.plan?`<details class="sec"><summary>Floor plan</summary>${SITE?`<div class="plan"><img src="${esc(r.plan)}" alt="KTH floor plan for ${esc(r.label)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'The floor plan could not load here.'}))"></div><p class="fine">Tap to enlarge · Floor plan © KTH</p>`:`<p class="fine"><a class="lk" href="${esc(r.plan)}" target="_blank" rel="noopener">Open KTH's floor plan →</a></p>`}</details>`:""}
+ <details class="sec"><summary>Room details</summary>${facts.length?`<div class="facts">${facts.map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join("")}</div>`:""}${r.eq.length?`<ul class="eq">${r.eq.map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`:""}<a class="lk" href="${esc(r.url)}" target="_blank" rel="noopener">Open in KTH Places →</a></details>`;
+ $("fromSel").onchange=e=>{const v=e.target.value;v==="me"?locate(cur):go(null,v)};
 }
-function renderFrom(){
- $("from").innerHTML="<span>Walk from:</span>"+["me","tbana","lib"].map(k=>`<button class="btn" data-f="${k}" aria-pressed="${k===from}">${esc(STARTS[k].short)}</button>`).join("")+fromSelect(cur,from);
- $("fromRoom").onchange=e=>{if(e.target.value)go(null,e.target.value)};
+
+/* ---------- search & ask ---------- */
+const SUGG=["My exam is in B22, which entrance?","Find a group room near the library","Where is Alfvénsalen?","Computer room with Linux near the T-bana"];
+function renderDrop(){
+ const q=$("q").value.trim(),d=$("drop");
+ const types=`<div class="types" role="group" aria-label="Room type">${[["","All"],["Lecture hall","Lecture halls"],["Classroom","Classrooms"],["Group room","Group rooms"],["Computer room","Computer rooms"],["Study space","Study spaces"],["Seminar room","Seminar rooms"]].map(([t,l])=>`<button type="button" data-t="${t}" aria-pressed="${t===ftype}">${l}</button>`).join("")}</div>`;
+ let body="";
+ if(!q&&!ftype)body=`<div class="dl">Try asking</div><ul class="res">${SUGG.map(s=>`<li><button type="button" data-q="${esc(s)}"><i>?</i><div><b>${esc(s)}</b></div></button></li>`).join("")}</ul>`;
+ else{const list=search(q,ftype,q?10:30);body=(q?`<div class="dl">Rooms · press Go to ask instead</div>`:"")+(list.length?`<ul class="res">${list.map(r=>`<li><button type="button" data-r="${esc(r.id)}"><i>${ICON[r.type]||"·"}</i><div><b>${esc(r.label)}</b><span>${esc(r.type)} · ${esc(r.building||r.addr)}${r.floor!=null?` · floor ${r.floor}`:""}${r.seats?` · ${r.seats} seats`:""}</span></div></button></li>`).join("")}</ul>`:`<p class="empty">No rooms match. Press Go to ask it as a question.</p>`)}
+ d.innerHTML=types+body;d.classList.add("on");
 }
-function renderResults(){$("results").innerHTML=resultsHTML(search($("rs").value,ftype,8),cur)}
+const closeDrop=()=>$("drop").classList.remove("on");
+function say(t){$("anst").textContent=t;$("ans").classList.add("on")}
+function hideSay(){$("ans").classList.remove("on")}
+async function ask(q){
+ q=q.trim().slice(0,300);if(!q)return;closeDrop();$("q").blur();
+ let out=null;
+ if(SITE&&AI_ENDPOINT){say("Thinking…");try{const res=await fetch(AI_ENDPOINT,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({question:q,start:from,rooms:candidates(q,from)})});if(res.ok)out=await res.json()}catch(e){}}
+ if(!SITE&&ai){ctl?.abort();ctl=new AbortController();say("Thinking…");try{out=await ai.json(aiPrompt(q,from),{signal:ctl.signal,modelTier:"quick"})}catch(e){if(e?.name==="AbortError")return;out=null}}
+ if(!out||typeof out.reply!=="string")out=localParse(q,from);
+ say(String(out.reply));
+ const room=BYID[out.room]?out.room:null;
+ if(out.start==="me"&&SITE){locate(room||cur);return}
+ if(room||out.start)go(room,out.start==="me"?null:out.start);
+}
 function go(room,start){
  if(room&&BYID[room])cur=room;
  if(start&&startPt(start))from=start;
  if(from===cur)from="tbana";
  if(nav&&BYID[cur]!==nav.room)stopNav(true);
- map.closePopup();renderFrom();renderCard();renderResults();drawRoute();
-}
-async function ask(q){
- q=q.trim().slice(0,300);if(!q)return;
- let out=null;
- if(AI_ENDPOINT){
-  $("ans").textContent="Thinking…";
-  try{const res=await fetch(AI_ENDPOINT,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({question:q,start:from,rooms:candidates(q,from)})});if(res.ok)out=await res.json()}catch(e){}
- }
- if(!out||typeof out.reply!=="string")out=localParse(q,from);
- $("ans").textContent=out.reply;
- if(out.start==="me"){locate(BYID[out.room]?out.room:cur);return}
- if(BYID[out.room]||out.start)go(BYID[out.room]?out.room:null,out.start);
+ map?.closePopup();closeDrop();renderCard();drawRoute();
+ try{history.replaceState(null,"","#"+cur)}catch(e){}
+ if(innerWidth<=820&&scrollY>200)scrollTo({top:0,behavior:"smooth"});
 }
 document.addEventListener("click",e=>{
- const r=e.target.closest("[data-r]"),f=e.target.closest("[data-f]"),c=e.target.closest("[data-q]"),t=e.target.closest("[data-t]"),img=e.target.closest(".plan img");
- if(r)go(r.dataset.r);
- if(f){f.dataset.f==="me"?locate(cur):go(null,f.dataset.f)}
+ const r=e.target.closest("[data-r]"),c=e.target.closest("[data-q]"),t=e.target.closest("[data-t]"),img=e.target.closest(".plan img");
+ if(r){$("q").value="";go(r.dataset.r);$("cardwrap")?.scrollTo?.(0,0)}
  if(c){$("q").value=c.dataset.q;ask(c.dataset.q)}
- if(t){ftype=t.dataset.t;document.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b===t));renderResults()}
+ if(t){ftype=t.dataset.t;renderDrop();$("q").focus()}
  if(img){const z=$("zoom");z.querySelector("img").src=img.src;z.classList.add("show")}
  if(e.target.closest("#zoom"))$("zoom").classList.remove("show");
  if(e.target.closest("#navgo"))startNav();
  if(e.target.closest("#navend"))stopNav();
+ if(e.target.closest("#ansx"))hideSay();
+ if(!e.target.closest(".sbox"))closeDrop();
 });
-$("f").addEventListener("submit",e=>{e.preventDefault();ask($("q").value)});
-$("rs").addEventListener("input",renderResults);
+$("q").addEventListener("focus",renderDrop);
+$("q").addEventListener("input",renderDrop);
+$("q").addEventListener("keydown",e=>{if(e.key==="Escape"){closeDrop();$("q").blur()}});
+$("f").addEventListener("submit",e=>{e.preventDefault();const q=$("q").value.trim();if(!q)return;const exact=search(q,null,1)[0];if(exact&&(norm(exact.code)===norm(q)||norm(exact.short)===norm(q)||norm(exact.pop)===norm(q))){$("q").value="";hideSay();go(exact.id)}else ask(q)});
+if(!SITE)(async()=>{try{ai=await claude.use("sample")}catch(e){ai=null}})();
 Promise.all([fetch("rooms.json").then(r=>r.json()),fetch("campusmap.json").then(r=>r.json()).catch(()=>null)]).then(([d,cm])=>{
- load(d);if(cm)buildGraph(cm);buildingDots();
+ load(d);if(cm)buildGraph(cm);
+ const m={};for(const r of ROOMS){if(!r.lat)continue;const k=r.lat.toFixed(4)+","+r.lon.toFixed(4);(m[k]=m[k]||[]).push(r)}
+ const order=["Lecture hall","Classroom","Computer room","Seminar room","Group room","Study space"];
+ GROUPS=Object.values(m).map(l=>{l.sort((a,b)=>((order.indexOf(a.type)+1)||9)-((order.indexOf(b.type)+1)||9)||a.label.localeCompare(b.label,"sv"));l.name=[...new Set(l.map(r=>r.building).filter(Boolean))].join(" / ")||l[0].addr;return l});
+ initMap(cm);
  const want=decodeURIComponent(location.hash.slice(1));
  go((BYID[want]&&want)||findBy("B22")?.id||ROOMS[0].id,"tbana");
-}).catch(()=>{$("rnote").textContent="Couldn't load rooms.json. Make sure it's uploaded next to index.html."});
+}).catch(e=>{$("card").innerHTML=`<p class="fmsg">Couldn't load the room list. Make sure rooms.json and campusmap.json sit next to this page.</p>`;console.error(e)});
 }
 </script>
 </body>
