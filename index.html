@@ -578,8 +578,16 @@ if(!SITE)(async()=>{try{ai=await claude.use("sample")}catch(e){ai=null}})();
 /* installable app: offline support + Install button (Android/Chrome) */
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let deferredInstall=null;
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+if(!standalone)$("inst").hidden=false; /* always offer it outside the installed app */
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("inst").hidden=false});
-$("inst").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;$("inst").hidden=true});
+$("inst").addEventListener("click",async()=>{
+ if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;return}
+ const ua=navigator.userAgent;
+ if(/iPhone|iPad|iPod/.test(ua))say("To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.");
+ else if(/Android/.test(ua))say("To install: tap Chrome’s ⋮ menu (top right), then “Install app” or “Add to Home screen”. If it’s missing, open this link in Chrome itself, not inside another app.");
+ else say("To install: click the install icon at the right end of the address bar, or open the browser menu and choose “Install RoomFinder”.");
+});
 addEventListener("appinstalled",()=>{$("inst").hidden=true;say("RoomFinder is installed. Open it from your home screen.")});
 Promise.all([fetch("rooms.json").then(r=>r.json()),fetch("campusmap.json").then(r=>r.json()).catch(()=>null)]).then(([d,cm])=>{
  load(d);if(cm)buildGraph(cm);
