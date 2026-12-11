@@ -109,6 +109,8 @@ button,input,select{font:inherit;color:inherit}
 
 <style>
 .card{padding:18px 20px 28px}
+.welcome h2{font-size:22px}.welcome p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.types.wrap{flex-wrap:wrap;overflow:visible}
 .rhead{display:flex;gap:12px;align-items:center}
 .code{flex:none;min-width:54px;height:54px;padding:0 8px;border-radius:14px;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 20px Figtree,sans-serif}
 .rhead h2{font-size:22px;overflow-wrap:anywhere}.rhead p{margin:2px 0 0;color:var(--mute);font-size:13.5px}
@@ -373,7 +375,7 @@ function directionsHTML(rt){
  return`<ol class="dir">${rt.steps.map((s,i)=>`<li><span>${esc(s.text)}</span>${i&&i<rt.steps.length-1?`<small>after ${fmtM(s.d-rt.steps[i-1].d)}</small>`:i===rt.steps.length-1&&rt.steps.length>1?`<small>${fmtM(s.d-rt.steps[i-1].d)} later</small>`:""}</li>`).join("")}</ol>`+(rt.real?"":`<p class="fmsg"><small>Approximate: no connected footpath found, so this is a straight line.</small></p>`);
 }
 
-let cur=null,from="tbana",ftype="",map=null,routeL=null,pinM=null,meM=null,hiB=null,BLD=[],GROUPS=[],curRoute=null,reqId=0,nav=null,ai=null,ctl=null;
+let cur=null,from=SITE?"me":"",ftype="",map=null,routeL=null,pinM=null,meM=null,hiB=null,BLD=[],GROUPS=[],curRoute=null,reqId=0,nav=null,ai=null,ctl=null;
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches};
 function pal(){return dark()?{green:"#1f3a2b",water:"#1d3a52",bld:"#2b3445",edge:"#3d4a61",major:"#8a6d2a",minor:"#3b4659",foot:"#a8746a",hi:"#5a2346"}:{green:"#cfe6c3",water:"#aad3df",bld:"#dcd3cb",edge:"#c3b5aa",major:"#f4cf7a",minor:"#ffffff",foot:"#e08a76",hi:"#f7c6de"}}
 function pip(pt,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[0]>pt[0])!==(b[0]>pt[0])&&pt[1]<(b[1]-a[1])*(pt[0]-a[0])/(b[0]-a[0])+a[1])c=!c}return c}
@@ -431,7 +433,7 @@ async function drawRoute(){
  if(!SITE){if(hiB)hiB.pg.setStyle({fillColor:p.bld});hiB=BLD.find(b=>pip([(r.lat-59.34)*1e6,(r.lon-18.05)*1e6],b.poly))||null;if(hiB)hiB.pg.setStyle({fillColor:p.hi})}
  if(routeL){map.removeLayer(routeL);routeL=null}
  curRoute=null;setEta("");$("dirs").innerHTML="";$("dirsum").textContent="";
- if(!s||s.lat==null||from===cur){map.setView(rp,18);$("dirs").innerHTML=`<p class="fmsg">Choose where you're walking from to see directions.</p>`;return}
+ if(!s||s.lat==null||from===cur){map.setView(rp,18);const waiting=from==="me"&&STARTS.me.lat==null&&locWaiting;setEta(waiting?"Finding you…":"");$("dirs").innerHTML=`<p class="fmsg">${waiting?"Finding your location…":"Choose where you're walking from to see directions."}</p>`;return}
  setEta("…");
  const rt=await routeTo([s.lat,s.lon],rp,r.building||r.label);
  if(id!==reqId)return;
@@ -441,6 +443,13 @@ async function drawRoute(){
  $("dirs").innerHTML=directionsHTML(rt);
 }
 const setEta=t=>{const e=$("eta");if(e)e.textContent=t};
+let locWaiting=false;
+function renderEmpty(){
+ cur=null;if(pinM){map.removeLayer(pinM);pinM=null}if(routeL){map.removeLayer(routeL);routeL=null}
+ try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+ $("card").innerHTML=`<div class="welcome"><h2>Where do you need to go?</h2><p>Search for a room above, ask a question, or tap a building dot on the map.</p>
+ <div class="dl" style="padding:14px 0 6px">Browse</div><div class="types wrap">${[["Lecture hall","Lecture halls"],["Classroom","Classrooms"],["Group room","Group rooms"],["Computer room","Computer rooms"],["Study space","Study spaces"],["Seminar room","Seminar rooms"]].map(([k,l])=>`<button type="button" data-t="${k}" aria-pressed="false">${l}</button>`).join("")}</div></div>`;
+}
 
 /* ---------- live navigation (website only) ---------- */
 function locate(room){
@@ -496,7 +505,7 @@ function compactFloor(r){
 }
 function fromOptions(){
  const st=(SITE?["me"]:[]).concat(["tbana","lib"]);
- return`<optgroup label="Start points">${st.map(k=>`<option value="${k}"${k===from?" selected":""}>${esc(STARTS[k].short)}</option>`).join("")}</optgroup><optgroup label="Another room">${ROOMS.filter(r=>r.id!==cur&&r.type!=="Student section room").sort((a,b)=>a.label.localeCompare(b.label,"sv")).map(r=>`<option value="${esc(r.id)}"${r.id===from?" selected":""}>${esc(r.label)}${/^\d/.test(r.label)?` · ${esc(r.building||r.addr)}`:""}</option>`).join("")}</optgroup>`;
+ return`${from===""||(from==="me"&&STARTS.me.lat==null&&!locWaiting)?`<option value="" selected disabled>Choose start…</option>`:""}<optgroup label="Start points">${st.map(k=>`<option value="${k}"${k===from?" selected":""}>${esc(STARTS[k].short)}</option>`).join("")}</optgroup><optgroup label="Another room">${ROOMS.filter(r=>r.id!==cur&&r.type!=="Student section room").sort((a,b)=>a.label.localeCompare(b.label,"sv")).map(r=>`<option value="${esc(r.id)}"${r.id===from?" selected":""}>${esc(r.label)}${/^\d/.test(r.label)?` · ${esc(r.building||r.addr)}`:""}</option>`).join("")}</optgroup>`;
 }
 function gmaps(r){const s=startPt(from),d=`${r.lat},${r.lon}`;return s&&s.lat!=null&&from!==cur?`https://www.google.com/maps/dir/?api=1&origin=${s.lat},${s.lon}&destination=${d}&travelmode=walking`:`https://www.google.com/maps/search/?api=1&query=${d}`}
 function renderCard(){
@@ -542,8 +551,9 @@ async function ask(q){
 function go(room,start){
  if(room&&BYID[room])cur=room;
  if(start&&startPt(start))from=start;
- if(from===cur)from="tbana";
+ if(from===cur)from=SITE&&STARTS.me.lat!=null?"me":"";
  if(nav&&BYID[cur]!==nav.room)stopNav(true);
+ if(!cur){renderEmpty();return}
  map?.closePopup();closeDrop();renderCard();drawRoute();
  try{history.replaceState(null,"","#"+cur)}catch(e){}
  if(innerWidth<=820&&scrollY>200)scrollTo({top:0,behavior:"smooth"});
@@ -578,17 +588,17 @@ Promise.all([fetch("rooms.json").then(r=>r.json()),fetch("campusmap.json").then(
  GROUPS=Object.values(m).map(l=>{l.sort((a,b)=>((order.indexOf(a.type)+1)||9)-((order.indexOf(b.type)+1)||9)||a.label.localeCompare(b.label,"sv"));l.name=[...new Set(l.map(r=>r.building).filter(Boolean))].join(" / ")||l[0].addr;return l});
  initMap(cm);
  const want=decodeURIComponent(location.hash.slice(1));
- go((BYID[want]&&want)||findBy("B22")?.id||ROOMS[0].id,"tbana");
+ if(BYID[want])go(want);else renderEmpty();
  if(SITE&&navigator.geolocation){
-  /* Default start point: the visitor's own location. Falls back to the T-bana if location is refused or unavailable. */
-  setEta("Finding you…");
+  /* Default start point: the visitor's own location. */
+  locWaiting=true;if(cur)drawRoute();
   navigator.geolocation.getCurrentPosition(p=>{
-   if(from!=="tbana")return; /* the visitor already picked a start point */
+   locWaiting=false;
    STARTS.me.lat=p.coords.latitude;STARTS.me.lon=p.coords.longitude;
    const ll=[STARTS.me.lat,STARTS.me.lon];meM=L.marker(ll,{zIndexOffset:900,icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
-   go(null,"me");
-  },()=>{if(curRoute)setEta(`${fmtM(curRoute.m)} · ${Math.max(1,Math.round(curRoute.m/80))} min`)},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
- }
+   if(from==="me"&&cur){renderCard();drawRoute()}
+  },()=>{locWaiting=false;if(from==="me")from="";if(cur){renderCard();drawRoute()}},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+ }else if(SITE)from="";
 }).catch(e=>{$("card").innerHTML=`<p class="fmsg">Couldn't load the room list. Make sure rooms.json and campusmap.json sit next to this page.</p>`;console.error(e)});
 }
 </script>
