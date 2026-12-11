@@ -1,4 +1,4 @@
-# RoomFinder – KTH Campus
+# My KTH Buddy
 
 A free, open-source room finder for KTH Campus. Search any of the 430 student rooms, or just ask ("find a group room near the library"), and walk there with live navigation.
 

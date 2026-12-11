@@ -1,6 +1,6 @@
 {
-  "name": "RoomFinder – KTH Campus",
-  "short_name": "RoomFinder",
+  "name": "My KTH Buddy",
+  "short_name": "My KTH Buddy",
   "description": "Unofficial room finder for KTH Campus: search 430 student rooms, see them on a map, get walking directions and live navigation.",
   "id": "./",
   "start_url": "./",

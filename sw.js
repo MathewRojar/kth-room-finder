@@ -1,6 +1,6 @@
-/* RoomFinder service worker: makes the app installable and usable offline.
+/* My KTH Buddy service worker: makes the app installable and usable offline.
    App files and room data are cached on install; map tiles and floor plans are cached as you view them. */
-const VERSION = "rf-v1";
+const VERSION = "rf-v2";
 const APP = ["./", "index.html", "rooms.json", "campusmap.json", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 const EXTRA = ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"];

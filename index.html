@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KTH Room Finder</title>
-<meta name="description" content="Unofficial student-made room finder for KTH Campus: search 430 student rooms, ask in plain words, see them on a map, get walking directions and live navigation, and check the floor and entrance.">
+<title>My KTH Buddy</title>
+<meta name="description" content="My KTH Buddy: an unofficial student-made room finder for KTH Campus: search 430 student rooms, ask in plain words, see them on a map, get walking directions and live navigation, and check the floor and entrance.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1954a6">
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -75,7 +75,7 @@ button,input,select{font:inherit;color:inherit}
 .answer button{position:absolute;right:6px;top:6px;width:28px;height:28px;border:0;background:none;cursor:pointer;color:var(--mute);font-size:18px;line-height:1}
 </style>
 <div class="top">
-  <div class="brand"><h1>Room<b>Finder</b></h1><small>KTH Campus · unofficial</small><button type="button" class="inst" id="inst" hidden>Install app</button></div>
+  <div class="brand"><h1>My KTH <b>Buddy</b></h1><small>KTH Campus · unofficial</small><button type="button" class="inst" id="inst" hidden>Install app</button></div>
   <div class="sbox">
     <form class="search" id="f" role="search">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -586,9 +586,9 @@ $("inst").addEventListener("click",async()=>{
  const ua=navigator.userAgent;
  if(/iPhone|iPad|iPod/.test(ua))say("To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.");
  else if(/Android/.test(ua))say("To install: tap Chrome’s ⋮ menu (top right), then “Install app” or “Add to Home screen”. If it’s missing, open this link in Chrome itself, not inside another app.");
- else say("To install: click the install icon at the right end of the address bar, or open the browser menu and choose “Install RoomFinder”.");
+ else say("To install: click the install icon at the right end of the address bar, or open the browser menu and choose “Install My KTH Buddy”.");
 });
-addEventListener("appinstalled",()=>{$("inst").hidden=true;say("RoomFinder is installed. Open it from your home screen.")});
+addEventListener("appinstalled",()=>{$("inst").hidden=true;say("My KTH Buddy is installed. Open it from your home screen.")});
 Promise.all([fetch("rooms.json").then(r=>r.json()),fetch("campusmap.json").then(r=>r.json()).catch(()=>null)]).then(([d,cm])=>{
  load(d);if(cm)buildGraph(cm);
  const m={};for(const r of ROOMS){if(!r.lat)continue;const k=r.lat.toFixed(4)+","+r.lon.toFixed(4);(m[k]=m[k]||[]).push(r)}
